@@ -456,7 +456,7 @@ def revoke_partner_shares_for_influencer(influencer_id, revoked_at):
 
 
 AUTHORIZED_ADMIN_EMAILS = {
-    "nextbdr@gmail.com",
+    "murali@connectem.ai",
     "adityapdixit6626@gmail.com",
 }
 

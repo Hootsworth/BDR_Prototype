@@ -141,6 +141,62 @@ export function createConnectemApp(options: { loadRealDatabase?: boolean } = {})
     }
 
     // 4. Old Admin Database State API (/api/db/state, /api/workbook/state, /api/state)
+    if (pathname === '/api/admin/backup' && req.method === 'GET') {
+      const dbPath = path.join(ROOT_DIR, 'gtm-console-database.json');
+      try {
+        const raw = fs.existsSync(dbPath) ? fs.readFileSync(dbPath, 'utf-8') : '{}';
+        const state = JSON.parse(raw);
+        const contacts: any[] = Array.isArray(state.contacts) ? state.contacts : [];
+        for (const contact of contacts) {
+          if (contact && typeof contact === 'object') {
+            delete contact.passwordHash;
+            delete contact.temporaryPassword;
+          }
+        }
+        const eventsMeta: any[] = Array.isArray(state.eventsMeta) ? state.eventsMeta : [];
+        const meetings: any[] = Array.isArray(state.meetings) ? state.meetings : [];
+        sendJson(200, {
+          success: true,
+          exportedAt: new Date().toISOString(),
+          database: 'json',
+          summary: {
+            totalContacts: contacts.length,
+            totalInfluencers: contacts.filter((c: any) => c?.isInfluencer).length,
+            totalMeetings: meetings.length,
+            totalEvents: eventsMeta.length
+          },
+          state
+        });
+        return;
+      } catch (err: any) {
+        sendJson(500, { success: false, error: err.message });
+        return;
+      }
+    }
+
+    if (pathname === '/api/admin/backup/sync' && req.method === 'POST') {
+      const dbPath = path.join(ROOT_DIR, 'gtm-console-database.json');
+      try {
+        const raw = fs.existsSync(dbPath) ? fs.readFileSync(dbPath, 'utf-8') : '{}';
+        const state = JSON.parse(raw);
+        if (fs.existsSync(dbPath)) {
+          const tmpPath = `${dbPath}.tmp`;
+          fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2), 'utf-8');
+          fs.renameSync(tmpPath, dbPath);
+        }
+        sendJson(200, {
+          success: true,
+          status: 'saved',
+          database: 'json',
+          savedAt: new Date().toISOString()
+        });
+        return;
+      } catch (err: any) {
+        sendJson(500, { success: false, error: err.message });
+        return;
+      }
+    }
+
     if (pathname === '/api/db/state' || pathname === '/api/workbook/state' || pathname === '/api/state') {
       const dbPath = path.join(ROOT_DIR, 'gtm-console-database.json');
       if (req.method === 'GET') {
@@ -183,7 +239,7 @@ export function createConnectemApp(options: { loadRealDatabase?: boolean } = {})
         gemini: '',
         openaiConfigured: false,
         geminiConfigured: false,
-        adminEmail: 'nextbdr@gmail.com',
+        adminEmail: 'murali@connectem.ai',
         googleClientId: '',
         googleClientSecretConfigured: false,
         googleRedirectUri: '',

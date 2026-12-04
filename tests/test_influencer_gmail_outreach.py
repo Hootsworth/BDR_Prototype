@@ -49,10 +49,10 @@ class InfluencerGmailOutreachTests(unittest.TestCase):
         self.db_patch.stop()
         self.temp_dir.cleanup()
 
-    def test_gmail_admin_cc_defaults_to_nextbdr(self):
+    def test_gmail_admin_cc_defaults_to_murali(self):
         with patch.dict(os.environ, {}, clear=True):
             cc = server.gmail_admin_cc()
-            self.assertEqual(cc, 'nextbdr@gmail.com')
+            self.assertEqual(cc, 'murali@connectem.ai')
 
     def test_gmail_status_returns_auth_url_when_disconnected(self):
         handler = DummyHandler(headers={'authorization': 'Bearer token_partner_901'})
@@ -66,7 +66,7 @@ class InfluencerGmailOutreachTests(unittest.TestCase):
             self.assertEqual(status_code, 200)
             self.assertIn('authUrl', data)
             self.assertIn('/api/google/oauth/start', data['authUrl'])
-            self.assertEqual(data['adminCc'], 'nextbdr@gmail.com')
+            self.assertEqual(data['adminCc'], 'murali@connectem.ai')
 
     def test_gmail_connect_generates_google_consent_url(self):
         handler = DummyHandler(headers={'authorization': 'Bearer token_partner_901'})
@@ -124,12 +124,12 @@ class InfluencerGmailOutreachTests(unittest.TestCase):
             mock_gmail.assert_called_once()
             gmail_args = mock_gmail.call_args[0]
             gmail_payload = gmail_args[2]
-            self.assertEqual(gmail_payload['cc'], 'nextbdr@gmail.com')
+            self.assertEqual(gmail_payload['cc'], 'murali@connectem.ai')
             self.assertEqual(gmail_payload['from'], 'influencer@customdomain.com')
             mock_json.assert_called_once()
             data = mock_json.call_args[0][2]
             self.assertEqual(mock_json.call_args[0][1], 200)
-            self.assertEqual(data['adminCcEnforced'], 'nextbdr@gmail.com')
+            self.assertEqual(data['adminCcEnforced'], 'murali@connectem.ai')
             self.assertEqual(data['providerId'], 'gmail_msg_12345')
 
     def test_update_contact_outreach_record_all_channels(self):

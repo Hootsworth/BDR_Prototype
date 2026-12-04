@@ -7,7 +7,7 @@
 
 **Date & Time:** November 12, 2026 (Live Acceptance Pass)  
 **Auditor Roles:** Senior Software Architect, Security Engineer, QA Lead, DevOps Engineer  
-**Compliance Enforced Email:** `nextbdr@gmail.com` (enforced across all outbound communications)  
+**Compliance Enforced Email:** `murali@connectem.ai` (enforced across all outbound communications)  
 **Twilio Scope:** Deferred per user instruction ("we can ignore twilio for now").
 
 ---

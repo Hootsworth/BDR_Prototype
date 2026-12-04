@@ -105,7 +105,7 @@ test('Go Partner Service: Gmail permission & status management', () => {
   assert.strictEqual(status.email, 'elena.workspace@gmail.com');
 });
 
-test('Go Partner Service: In-app email enforces CC to nextbdr@gmail.com and tracks AI usage', () => {
+test('Go Partner Service: In-app email enforces CC to murali@connectem.ai and tracks AI usage', () => {
   const store = new ConnectemStore();
   const service = new GoPartnerService(store);
 
@@ -146,15 +146,15 @@ test('Go Partner Service: In-app email enforces CC to nextbdr@gmail.com and trac
   assert.ok(emailActivity.id);
   assert.strictEqual(emailActivity.channel, 'email');
   assert.strictEqual(emailActivity.prospectId, prospect.id);
-  // CRITICAL REQUIREMENT: Mandatory CC to nextbdr@gmail.com
-  assert.strictEqual(emailActivity.adminCcEnforced, 'nextbdr@gmail.com');
+  // CRITICAL REQUIREMENT: Mandatory CC to murali@connectem.ai
+  assert.strictEqual(emailActivity.adminCcEnforced, 'murali@connectem.ai');
   assert.strictEqual(emailActivity.aiAssisted, true);
   assert.strictEqual(emailActivity.subject, 'Strategic Advisory Briefing');
 
   // Check activity is recorded in partner's outreach log
   const activities = service.listOutreachActivities(partner.id);
   assert.strictEqual(activities.length, 1);
-  assert.strictEqual(activities[0].adminCcEnforced, 'nextbdr@gmail.com');
+  assert.strictEqual(activities[0].adminCcEnforced, 'murali@connectem.ai');
 });
 
 test('Go Partner Service: Distinct AI email assistant generates contextual drafts across tones', () => {
@@ -344,7 +344,7 @@ test('Go Outreach HTTP API: full outreach lifecycle via HTTP endpoints', async (
   assert.ok(aiDraftRes.data.data.subject);
   assert.ok(aiDraftRes.data.data.body);
 
-  // 5. Send In-App Email (Must have CC nextbdr@gmail.com enforced by server)
+  // 5. Send In-App Email (Must have CC murali@connectem.ai enforced by server)
   const sendEmailRes = await simulateRequest(server, '/api/go/outreach/email', {
     method: 'POST',
     body: {
@@ -358,7 +358,7 @@ test('Go Outreach HTTP API: full outreach lifecycle via HTTP endpoints', async (
   assert.strictEqual(sendEmailRes.status, 200);
   assert.strictEqual(sendEmailRes.data.success, true);
   // Verify mandatory admin CC enforcement
-  assert.strictEqual(sendEmailRes.data.data.adminCcEnforced, 'nextbdr@gmail.com');
+  assert.strictEqual(sendEmailRes.data.data.adminCcEnforced, 'murali@connectem.ai');
   assert.strictEqual(sendEmailRes.data.data.channel, 'email');
 
   // 6. Check Twilio Status
@@ -408,12 +408,12 @@ test('Go Outreach HTTP API: full outreach lifecycle via HTTP endpoints', async (
   assert.ok(activitiesRes.data.data.length >= 3);
 });
 
-test('Go Outreach UI Contract: HTML and CSS verify in-app composer, CC nextbdr@gmail.com badge, distinct AI assistant, and call options', () => {
+test('Go Outreach UI Contract: HTML and CSS verify in-app composer, CC murali@connectem.ai badge, distinct AI assistant, and call options', () => {
   const html = readFileSync(join(process.cwd(), 'public', 'index.html'), 'utf-8');
   const css = readFileSync(join(process.cwd(), 'public', 'style.css'), 'utf-8');
 
   // 1. Mandatory Admin CC check in HTML
-  assert.ok(html.includes('nextbdr@gmail.com'), 'HTML must feature admin CC email nextbdr@gmail.com');
+  assert.ok(html.includes('murali@connectem.ai'), 'HTML must feature admin CC email murali@connectem.ai');
   assert.ok(html.includes('admin-cc-badge'), 'HTML must have admin-cc-badge class');
 
   // 2. Email Composer Modal check

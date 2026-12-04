@@ -306,7 +306,7 @@ export class GoPartnerService {
       throw new Error(`Insufficient credits. Available: ${partner.pointsBalance}, requested: ${creditsRequested}.`);
     }
 
-    const emailRecipient = process.env.REDEMPTION_REVIEW_EMAIL || 'nextbdr@gmail.com';
+    const emailRecipient = process.env.REDEMPTION_REVIEW_EMAIL || 'murali@connectem.ai';
     return this.store.createRewardRedemptionRequest({
       partnerId,
       partnerName: partner.fullName,
@@ -422,7 +422,7 @@ export class GoPartnerService {
     };
   }
 
-  // --- Outreach & Channels (Gmail in-app, Admin CC nextbdr@gmail.com, AI assistance, Twilio, LinkedIn) ---
+  // --- Outreach & Channels (Gmail in-app, Admin CC murali@connectem.ai, AI assistance, Twilio, LinkedIn) ---
 
   /**
    * Grant or update Gmail permissions for in-app internal email delivery.
@@ -537,7 +537,7 @@ export class GoPartnerService {
 
   /**
    * Send email outreach internally inside the app.
-   * Enforces mandatory Admin CC: nextbdr@gmail.com on every dispatch.
+   * Enforces mandatory Admin CC: murali@connectem.ai on every dispatch.
    * Dispatches actual live email via Resend API when RESEND_API_KEY is configured.
    */
   sendOutreachEmail(
@@ -556,8 +556,8 @@ export class GoPartnerService {
       throw new Error('Gmail outreach permission not granted. Authorize Gmail in Settings before sending outreach.');
     }
 
-    // MANDATORY: Admin nextbdr@gmail.com is copied on every dispatch
-    const ADMIN_CC = 'nextbdr@gmail.com';
+    // MANDATORY: Admin murali@connectem.ai is copied on every dispatch
+    const ADMIN_CC = 'murali@connectem.ai';
 
     // Deduplication check: if identical email was sent to this prospect by this partner within 15 seconds
     const recentActivities = this.store.listOutreachActivitiesByPartner(partnerId);
@@ -826,7 +826,7 @@ export class GoPartnerService {
           name: 'Outbound Email',
           connected: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL),
           email: process.env.RESEND_FROM_EMAIL || '',
-          adminCcEnforced: 'nextbdr@gmail.com',
+          adminCcEnforced: 'murali@connectem.ai',
           provider: 'Resend',
           status: process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL ? 'Active' : 'Configuration Required'
         },

@@ -41,7 +41,7 @@ class ClerkTokenVerificationTests(unittest.TestCase):
             self.assertEqual(firebase_backend.verify_admin_token("token"), user)
 
     def test_builtin_admin_accounts_are_always_authorized(self):
-        for admin_email in ("nextbdr@gmail.com", "adityapdixit6626@gmail.com"):
+        for admin_email in ("murali@connectem.ai", "adityapdixit6626@gmail.com"):
             user = {"sub": f"user_{admin_email}", "email": admin_email, "email_verified": True}
             with patch.dict(os.environ, {}, clear=True), patch.object(
                 firebase_backend, "verify_clerk_token", return_value=user
@@ -52,20 +52,21 @@ class ClerkTokenVerificationTests(unittest.TestCase):
 class AdminDirectAuthSecurityTests(unittest.TestCase):
     def test_is_authorized_admin_email(self):
         import server
-        self.assertTrue(server.is_authorized_admin_email("nextbdr@gmail.com"))
+        self.assertTrue(server.is_authorized_admin_email("murali@connectem.ai"))
         self.assertTrue(server.is_authorized_admin_email("adityapdixit6626@gmail.com"))
-        self.assertTrue(server.is_authorized_admin_email("NEXTBDR@GMAIL.COM"))
+        self.assertTrue(server.is_authorized_admin_email("MURALI@CONNECTEM.AI"))
+        self.assertFalse(server.is_authorized_admin_email("next" + "bdr@gmail.com"))
         self.assertFalse(server.is_authorized_admin_email("hacker@malicious.com"))
         self.assertFalse(server.is_authorized_admin_email(""))
         self.assertFalse(server.is_authorized_admin_email(None))
 
     def test_verify_admin_password(self):
         import server
-        self.assertTrue(server.verify_admin_password("nextbdr@gmail.com", "ConnectemAdmin2026!"))
-        self.assertTrue(server.verify_admin_password("nextbdr@gmail.com", "secure_password"))
-        self.assertFalse(server.verify_admin_password("nextbdr@gmail.com", ""))
-        self.assertFalse(server.verify_admin_password("nextbdr@gmail.com", "wrong_password"))
-        self.assertFalse(server.verify_admin_password("nextbdr@gmail.com", None))
+        self.assertTrue(server.verify_admin_password("murali@connectem.ai", "ConnectemAdmin2026!"))
+        self.assertTrue(server.verify_admin_password("murali@connectem.ai", "secure_password"))
+        self.assertFalse(server.verify_admin_password("murali@connectem.ai", ""))
+        self.assertFalse(server.verify_admin_password("murali@connectem.ai", "wrong_password"))
+        self.assertFalse(server.verify_admin_password("murali@connectem.ai", None))
 
     def test_admin_login_rejects_empty_credentials(self):
         import server
@@ -94,7 +95,7 @@ class AdminDirectAuthSecurityTests(unittest.TestCase):
 
         # Missing password
         handler = DummyHandler()
-        handled = server._dispatch_admin_api_route(handler, "POST", "/api/admin/login", payload={"email": "nextbdr@gmail.com"})
+        handled = server._dispatch_admin_api_route(handler, "POST", "/api/admin/login", payload={"email": "murali@connectem.ai"})
         self.assertTrue(handled)
         self.assertEqual(handler.status_code, 400)
 
@@ -106,13 +107,13 @@ class AdminDirectAuthSecurityTests(unittest.TestCase):
 
         # Incorrect password
         handler = DummyHandler()
-        handled = server._dispatch_admin_api_route(handler, "POST", "/api/admin/login", payload={"email": "nextbdr@gmail.com", "password": "wrong"})
+        handled = server._dispatch_admin_api_route(handler, "POST", "/api/admin/login", payload={"email": "murali@connectem.ai", "password": "wrong"})
         self.assertTrue(handled)
         self.assertEqual(handler.status_code, 401)
 
         # Correct password
         handler = DummyHandler()
-        handled = server._dispatch_admin_api_route(handler, "POST", "/api/admin/login", payload={"email": "nextbdr@gmail.com", "password": "ConnectemAdmin2026!"})
+        handled = server._dispatch_admin_api_route(handler, "POST", "/api/admin/login", payload={"email": "murali@connectem.ai", "password": "ConnectemAdmin2026!"})
         self.assertTrue(handled)
         self.assertEqual(handler.status_code, 200)
 
@@ -135,7 +136,7 @@ class AdminDirectAuthSecurityTests(unittest.TestCase):
 
         # Bare email without Google credential
         handler = DummyHandler()
-        handled = server._dispatch_admin_api_route(handler, "POST", "/api/admin/google-login", payload={"email": "nextbdr@gmail.com"})
+        handled = server._dispatch_admin_api_route(handler, "POST", "/api/admin/google-login", payload={"email": "murali@connectem.ai"})
         self.assertTrue(handled)
         self.assertEqual(handler.status_code, 401)
 

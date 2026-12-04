@@ -145,7 +145,15 @@ def decrypt_token(value):
         except Exception:
             raise RuntimeError('Stored credential cannot be decrypted; configure the original TOKEN_ENCRYPTION_KEY or reconnect the integration.') from ex
 
-def create_google_oauth_state(partner_id=None, redirect_uri=None, return_url=None):
+def _next_contact_id(contacts):
+    ids = []
+    for c in (contacts or []):
+        raw_id = str(c.get('id') or '').replace('partner_', '').strip()
+        if raw_id.isdigit():
+            ids.append(int(raw_id))
+    return max(ids or [900]) + 1
+
+def create_google_oauth_state(partner_id=None, redirect_uri=None, return_url=None, partner_auth=None):
     raw_key = os.environ.get('TOKEN_ENCRYPTION_KEY')
     if not raw_key:
         raise RuntimeError('Configure TOKEN_ENCRYPTION_KEY on the server before connecting Google.')
@@ -157,6 +165,8 @@ def create_google_oauth_state(partner_id=None, redirect_uri=None, return_url=Non
         payload['redirect_uri'] = str(redirect_uri)
     if return_url:
         payload['return_url'] = str(return_url)
+    if partner_auth:
+        payload['partner_auth'] = str(partner_auth)
     encoded = base64.urlsafe_b64encode(json.dumps(payload, separators=(',', ':')).encode('utf-8')).decode('ascii').rstrip('=')
     signature = hmac.new(key, encoded.encode('ascii'), hashlib.sha256).digest()
     signed = base64.urlsafe_b64encode(signature).decode('ascii').rstrip('=')
@@ -1556,7 +1566,7 @@ def request_origin_is_trusted(handler):
     return False
 
 AUTHORIZED_ADMIN_EMAILS = {
-    'nextbdr@gmail.com',
+    'murali@connectem.ai',
     'adityapdixit6626@gmail.com',
 }
 
@@ -1602,7 +1612,7 @@ def verify_admin_password(email, password):
         return True
     return False
 
-def generate_admin_token(email='nextbdr@gmail.com', role='admin', duration=86400):
+def generate_admin_token(email='murali@connectem.ai', role='admin', duration=86400):
     issued_at = int(time.time())
     expires_at = issued_at + duration
     payload = {
@@ -1626,7 +1636,7 @@ def verify_signed_admin_token(token):
         return None
     if not token.startswith('adm_s1.'):
         if token in _ACTIVE_ADMIN_TOKENS:
-            return {'sub': 'admin', 'email': 'nextbdr@gmail.com', 'role': 'admin'}
+            return {'sub': 'admin', 'email': 'murali@connectem.ai', 'role': 'admin'}
         return None
     try:
         parts = token.split('.')
@@ -3020,10 +3030,10 @@ def sync_prospect_calendar_event(state, prospect, influencer=None, parsed_intent
             end_iso = (datetime.now(timezone.utc) + timedelta(days=2)).replace(hour=14, minute=30, second=0, microsecond=0).isoformat()
             event_payload = {
                 'summary': parsed_intent.get('meetingTitle') or f"ConnectEM Briefing: {p_name} ({p_comp})",
-                'description': f"Executive partnership briefing between {p_name} and {inf_name}.\nAdmin CC: nextbdr@gmail.com",
+                'description': f"Executive partnership briefing between {p_name} and {inf_name}.\nAdmin CC: murali@connectem.ai",
                 'start': {'dateTime': start_iso},
                 'end': {'dateTime': end_iso},
-                'attendees': [{'email': p_email}, {'email': (influencer or {}).get('email') or 'nextbdr@gmail.com'}, {'email': 'nextbdr@gmail.com'}],
+                'attendees': [{'email': p_email}, {'email': (influencer or {}).get('email') or 'murali@connectem.ai'}, {'email': 'murali@connectem.ai'}],
                 'conferenceData': {'createRequest': {'requestId': uuid.uuid4().hex, 'conferenceSolutionKey': {'type': 'hangoutsMeet'}}}
             }
             _, g_event = google_api('POST', 'https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1', session['access_token'], event_payload)
@@ -3068,9 +3078,9 @@ def sync_prospect_calendar_event(state, prospect, influencer=None, parsed_intent
 
 def gmail_admin_cc():
     settings = load_provider_secrets()
-    value = str(settings.get('adminEmail') or os.environ.get('PARTNER_SCHEDULE_ADMIN_EMAIL') or os.environ.get('ADMIN_EMAIL') or 'nextbdr@gmail.com').strip()
+    value = str(settings.get('adminEmail') or os.environ.get('PARTNER_SCHEDULE_ADMIN_EMAIL') or os.environ.get('ADMIN_EMAIL') or 'murali@connectem.ai').strip()
     if not value or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value):
-        return 'nextbdr@gmail.com'
+        return 'murali@connectem.ai'
     return value
 
 def gmail_admin_cc_safe():
@@ -3360,7 +3370,7 @@ def _dispatch_admin_api_route(handler, method, path, query=None, payload=None):
                 'token': token,
                 'email': email,
                 'role': 'admin',
-                'name': 'NextBDR Compliance Admin' if email == 'nextbdr@gmail.com' else 'Admin Operator'
+                'name': 'ConnectEM Compliance Admin' if email == 'murali@connectem.ai' else 'Admin Operator'
             }
         })
         return True
@@ -3452,7 +3462,7 @@ def _dispatch_admin_api_route(handler, method, path, query=None, payload=None):
             })
             return True
 
-        name = name or ('NextBDR Compliance Admin' if clean_email == 'nextbdr@gmail.com' else 'Admin Operator')
+        name = name or ('ConnectEM Compliance Admin' if clean_email == 'murali@connectem.ai' else 'Admin Operator')
         token = generate_admin_token(email=clean_email, role='admin')
         json_response(handler, 200, {
             'success': True,
@@ -3483,7 +3493,7 @@ def _dispatch_admin_api_route(handler, method, path, query=None, payload=None):
                 return True
         if is_irm_admin_request(handler):
             admin_claims = getattr(handler, '_clerk_admin_claims', {}) or {}
-            admin_email = admin_claims.get('email') or 'nextbdr@gmail.com'
+            admin_email = admin_claims.get('email') or 'murali@connectem.ai'
             json_response(handler, 200, {
                 'success': True,
                 'data': {
@@ -3827,13 +3837,13 @@ def _dispatch_admin_api_route(handler, method, path, query=None, payload=None):
             'defaultAiModel': settings.get('defaultAiModel', 'gpt-4o'),
             'geminiSearchGrounding': bool(settings.get('geminiSearchGrounding', True)),
             'adminName': settings.get('adminName', 'Compliance Administrator'),
-            'adminEmail': str(stored.get('adminEmail') or 'nextbdr@gmail.com'),
+            'adminEmail': str(stored.get('adminEmail') or 'murali@connectem.ai'),
             'userRole': 'Super Admin',
             'authProvider': 'Internal / Google Workspace',
             'defaultCreditsPerProspect': settings.get('defaultCreditsPerProspect', 50),
             'creditsPerMeeting': settings.get('creditsPerMeeting', 250),
             'autoApproveIntros': settings.get('autoApproveIntros', True),
-            'notificationEmail': settings.get('notificationEmail', 'nextbdr@gmail.com')
+            'notificationEmail': settings.get('notificationEmail', 'murali@connectem.ai')
         }
         json_response(handler, 200, {'success': True, 'data': merged})
         return True
@@ -3862,7 +3872,7 @@ def _dispatch_admin_api_route(handler, method, path, query=None, payload=None):
             'defaultCreditsPerProspect': 50,
             'creditsPerMeeting': 250,
             'autoApproveIntros': True,
-            'notificationEmail': 'nextbdr@gmail.com'
+            'notificationEmail': 'murali@connectem.ai'
         }
         empty_state['outreachLogs'] = []
         empty_state['warmIntros'] = []
@@ -3876,6 +3886,50 @@ def _dispatch_admin_api_route(handler, method, path, query=None, payload=None):
             'totalProspects': 0,
             'totalMeetings': 0,
             'totalEvents': 0
+        })
+        return True
+
+    # GET /api/admin/backup
+    if path == '/api/admin/backup' and method == 'GET':
+        if not is_irm_admin_request(handler):
+            json_response(handler, 401, {'success': False, 'error': 'Valid IRM administrator authentication is required.'})
+            return True
+        state = read_workbook_state() or {}
+        sanitized_state = json.loads(json.dumps(state))
+        contacts = sanitized_state.get('contacts') or []
+        for contact in contacts:
+            if isinstance(contact, dict):
+                contact.pop('passwordHash', None)
+                contact.pop('temporaryPassword', None)
+        events_meta = sanitized_state.get('eventsMeta') or []
+        meetings = sanitized_state.get('meetings') or []
+        influencers_count = sum(1 for c in contacts if isinstance(c, dict) and c.get('isInfluencer'))
+        json_response(handler, 200, {
+            'success': True,
+            'exportedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+            'database': 'firestore' if firestore_enabled() else 'sqlite3',
+            'summary': {
+                'totalContacts': len(contacts),
+                'totalInfluencers': influencers_count,
+                'totalMeetings': len(meetings),
+                'totalEvents': len(events_meta)
+            },
+            'state': sanitized_state
+        })
+        return True
+
+    # POST /api/admin/backup/sync
+    if path == '/api/admin/backup/sync' and method == 'POST':
+        if not is_irm_admin_request(handler):
+            json_response(handler, 401, {'success': False, 'error': 'Valid IRM administrator authentication is required.'})
+            return True
+        state = read_workbook_state()
+        write_workbook_state(state)
+        json_response(handler, 200, {
+            'success': True,
+            'status': 'saved',
+            'database': 'firestore' if firestore_enabled() else 'sqlite3',
+            'savedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
         })
         return True
 
@@ -3926,7 +3980,7 @@ def _dispatch_admin_api_route(handler, method, path, query=None, payload=None):
                 try:
                     status, sent = post_json(
                         'https://api.resend.com/emails',
-                        {'from': sender, 'to': [recipient], 'cc': ['nextbdr@gmail.com'], 'subject': subject, 'text': message},
+                        {'from': sender, 'to': [recipient], 'cc': ['murali@connectem.ai'], 'subject': subject, 'text': message},
                         {'Authorization': f'Bearer {api_key}'}
                     )
                     provider_id = str(sent.get('id') or '').strip() if isinstance(sent, dict) else ''
@@ -3977,7 +4031,7 @@ def _dispatch_admin_api_route(handler, method, path, query=None, payload=None):
             'body': body.get('message') or body.get('body', ''),
             'status': 'prepared' if channel == 'linkedin' else ('sent' if provider_id else 'logged'),
             'sentAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
-            'complianceCc': 'nextbdr@gmail.com' if (provider_id or channel == 'linkedin') else '',
+            'complianceCc': 'murali@connectem.ai' if (provider_id or channel == 'linkedin') else '',
             'message': 'LinkedIn profile handoff prepared. Open profile to deliver message.' if channel == 'linkedin' else ''
         }
         state = read_workbook_state()
@@ -4261,7 +4315,7 @@ def _dispatch_admin_api_route(handler, method, path, query=None, payload=None):
         body = payload or {}
         state = read_workbook_state()
         contacts = state.setdefault('contacts', [])
-        new_id = max([c.get('id', 0) for c in contacts] or [900]) + 1
+        new_id = _next_contact_id(contacts)
         new_contact = {
             'id': new_id,
             'fullName': body.get('fullName') or 'Executive Contact',
@@ -4284,7 +4338,7 @@ def _dispatch_admin_api_route(handler, method, path, query=None, payload=None):
         body = payload or {}
         state = read_workbook_state()
         contacts = state.setdefault('contacts', [])
-        new_id = max([c.get('id', 0) for c in contacts] or [900]) + 1
+        new_id = _next_contact_id(contacts)
         temp_pwd = str(body.get('password') or '').strip() or f"ConnectEM-{secrets.token_hex(3)}!"
         new_partner = {
             'id': new_id,
@@ -4623,7 +4677,7 @@ CREDIT_MILESTONES_DATA = [
     {'id': 'customer-expansion', 'name': 'Customer expansion', 'credits': 2500}
 ]
 
-def get_current_influencer(handler, state=None):
+def get_current_influencer(handler, state=None, allow_fallback=True):
     if state is None:
         state = read_workbook_state()
     contacts = state.get('contacts') or []
@@ -4679,7 +4733,7 @@ def get_current_influencer(handler, state=None):
             if str(inf.get('email') or '').strip().lower() == auth_email:
                 return inf, state
 
-    return influencers[0], state
+    return (influencers[0] if allow_fallback else None), state
 
 def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None):
     # POST /api/go/login
@@ -4687,15 +4741,19 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
         body = payload or {}
         email = str(body.get('email') or '').strip().lower()
         password = str(body.get('password') or '').strip()
+        if not email or not password:
+            json_response(handler, 400, {'success': False, 'error': 'Both email and password are required.'})
+            return True
         state = read_workbook_state()
         contacts = state.get('contacts') or []
         partner = next((c for c in contacts if c.get('isInfluencer') and str(c.get('email') or '').strip().lower() == email), None)
         if not partner:
-            partner = next((c for c in contacts if c.get('isInfluencer')), None)
-        if not partner:
-            json_response(handler, 401, {'success': False, 'error': 'Invalid influencer email or password.'})
+            json_response(handler, 401, {'success': False, 'error': 'No influencer account found for that email. Please check your email or create an account.'})
             return True
-        if password and not partner_password_matches(partner, password):
+        if not partner.get('passwordHash') and not partner.get('defaultPassword') and not partner.get('password'):
+            json_response(handler, 401, {'success': False, 'error': 'This account does not have a password set yet. Sign in with Google or ask your administrator to reset your password.'})
+            return True
+        if not partner_password_matches(partner, password):
             json_response(handler, 401, {'success': False, 'error': 'Incorrect password. Please verify your credentials or contact your administrator.'})
             return True
         partner_id = f"partner_{partner.get('id')}"
@@ -4793,18 +4851,22 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
         if not new_password or len(new_password) < 8:
             json_response(handler, 400, {'success': False, 'error': 'New password must be at least 8 characters long.'})
             return True
-        if current_password and new_password and current_password == new_password:
+        if not current_password:
+            json_response(handler, 400, {'success': False, 'error': 'Current password is required.'})
+            return True
+        if current_password == new_password:
             json_response(handler, 400, {'success': False, 'error': 'New password must be different from current password.'})
             return True
         state = read_workbook_state()
         contacts = state.get('contacts') or []
-        partner = next((c for c in contacts if c.get('isInfluencer') and str(c.get('email') or '').strip().lower() == email), None)
-        if not partner:
-            partner = next((c for c in contacts if c.get('isInfluencer')), None)
+        if email:
+            partner = next((c for c in contacts if c.get('isInfluencer') and str(c.get('email') or '').strip().lower() == email), None)
+        else:
+            partner, state = get_current_influencer(handler, state, allow_fallback=False)
         if not partner:
             json_response(handler, 404, {'success': False, 'error': 'Influencer profile not found.'})
             return True
-        if current_password and not partner_password_matches(partner, current_password):
+        if not partner_password_matches(partner, current_password):
             json_response(handler, 400, {'success': False, 'error': 'Current password does not match.'})
             return True
         set_partner_password(partner, new_password)
@@ -4841,7 +4903,7 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
         contacts = state.setdefault('contacts', [])
         partner = next((c for c in contacts if c.get('isInfluencer') and str(c.get('email') or '').strip().lower() == email), None)
         if not partner:
-            new_id = max([c.get('id', 0) for c in contacts] or [900]) + 1
+            new_id = _next_contact_id(contacts)
             partner = {
                 'id': new_id,
                 'fullName': name,
@@ -4851,6 +4913,7 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
                 'isInfluencer': True,
                 'referrals': [],
                 'referralCredits': 100,
+                'pointsBalance': 100,
                 'trustScore': 90
             }
             contacts.append(partner)
@@ -4889,34 +4952,67 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
     # POST /api/go/onboard & /api/go/signup
     if clean_path in ('/api/go/onboard', '/api/go/signup') and method == 'POST':
         body = payload or {}
+        email = str(body.get('email') or '').strip().lower()
+        password = str(body.get('password') or '').strip()
+        if not email or '@' not in email or '.' not in email.split('@', 1)[-1]:
+            json_response(handler, 400, {'success': False, 'error': 'A valid work email address is required.'})
+            return True
+        if len(password) < 8:
+            json_response(handler, 400, {'success': False, 'error': 'Choose a password with at least 8 characters.'})
+            return True
         state = read_workbook_state()
         contacts = state.setdefault('contacts', [])
-        new_id = max([c.get('id', 0) for c in contacts] or [900]) + 1
+        if any(c.get('isInfluencer') and str(c.get('email') or '').strip().lower() == email for c in contacts):
+            json_response(handler, 409, {'success': False, 'error': 'An influencer account with this email already exists. Please sign in instead.'})
+            return True
+        new_id = _next_contact_id(contacts)
         partner = {
             'id': new_id,
-            'fullName': body.get('fullName') or 'Partner',
-            'email': (body.get('email') or '').lower().strip(),
-            'company': body.get('company') or 'Advisory Partner',
-            'jobTitle': body.get('jobTitle') or 'Managing Director',
+            'fullName': str(body.get('fullName') or email.split('@')[0]).strip() or 'Partner',
+            'email': email,
+            'company': str(body.get('company') or 'Advisory Partner').strip() or 'Advisory Partner',
+            'jobTitle': str(body.get('jobTitle') or 'Managing Director').strip() or 'Managing Director',
             'isInfluencer': True,
             'referrals': [],
             'referralCredits': 100,
+            'pointsBalance': 100,
             'trustScore': 90,
-            'privacyTier': body.get('privacyTier') or 'ask_partner'
+            'privacyTier': body.get('privacyTier') or 'ask_partner',
+            'mustChangePassword': False,
+            'passwordChanged': True
         }
-        contacts.append(partner)
+        set_partner_password(partner, password)
         partner_id = f"partner_{new_id}"
         token = f"token_{partner_id}_{uuid.uuid4().hex[:16]}"
         partner['authToken'] = token
-        partner['pointsBalance'] = 100
+        contacts.append(partner)
         write_workbook_state(state)
-        json_response(handler, 201, {'success': True, 'partner': partner, 'data': partner, 'token': token})
+        partner_obj = {
+            'id': partner_id,
+            'fullName': partner['fullName'],
+            'email': partner['email'],
+            'company': partner['company'],
+            'jobTitle': partner['jobTitle'],
+            'pointsBalance': partner['pointsBalance'],
+            'credits': partner['referralCredits'],
+            'privacyTier': partner['privacyTier'],
+            'authToken': token,
+            'mustChangePassword': False
+        }
+        json_response(handler, 201, {
+            'success': True,
+            'status': 'success',
+            'token': token,
+            'partner': partner_obj,
+            'influencer': partner_obj,
+            'data': partner_obj
+        })
         return True
 
     # GET /api/go/session
     if clean_path == '/api/go/session' and method == 'GET':
         state = read_workbook_state()
-        partner, state = get_current_influencer(handler, state)
+        partner, state = get_current_influencer(handler, state, allow_fallback=False)
         if partner:
             partner_id = f"partner_{partner.get('id')}"
             token = partner.get('authToken') or bearer_token(handler.headers) or f"token_{partner_id}"
@@ -5274,7 +5370,7 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
                 'name': 'Gmail Internal Dispatch',
                 'connected': bool(partner.get('gmailConnected', True)),
                 'email': partner.get('gmailEmail') or partner.get('email'),
-                'adminCcEnforced': 'nextbdr@gmail.com',
+                'adminCcEnforced': 'murali@connectem.ai',
                 'status': 'Active'
             },
             'twilio': {
@@ -5559,13 +5655,13 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
             'provider': 'Gmail' if connected else 'none',
             'email': influencer_email,
             'authUrl': auth_url,
-            'adminCc': 'nextbdr@gmail.com',
+            'adminCc': 'murali@connectem.ai',
             'data': {
                 'connected': connected,
                 'provider': 'Gmail' if connected else 'none',
                 'email': influencer_email,
                 'authUrl': auth_url,
-                'adminCc': 'nextbdr@gmail.com'
+                'adminCc': 'murali@connectem.ai'
             }
         })
         return True
@@ -5706,7 +5802,7 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
                         json_response(handler, 200, {
                             'success': True,
                             'data': act,
-                            'adminCcEnforced': act.get('adminCcEnforced') or 'nextbdr@gmail.com',
+                            'adminCcEnforced': act.get('adminCcEnforced') or 'murali@connectem.ai',
                             'providerId': act.get('id'),
                             'deduplicated': True
                         })
@@ -5734,7 +5830,7 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
                 sender_email = str(google_session.get('email') or partner.get('email') or '').strip()
                 gmail_payload = {
                     'to': recipient,
-                    'cc': 'nextbdr@gmail.com',
+                    'cc': 'murali@connectem.ai',
                     'subject': subject,
                     'body': message,
                     'from': sender_email
@@ -5757,7 +5853,7 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
                 try:
                     status, sent = post_json(
                         'https://api.resend.com/emails',
-                        {'from': sender, 'to': [recipient], 'cc': ['nextbdr@gmail.com'], 'reply_to': partner.get('email'), 'subject': subject, 'text': message},
+                        {'from': sender, 'to': [recipient], 'cc': ['murali@connectem.ai'], 'reply_to': partner.get('email'), 'subject': subject, 'text': message},
                         {'Authorization': f'Bearer {api_key}'}
                     )
                     provider_id = str(sent.get('id') or '').strip() if isinstance(sent, dict) else ''
@@ -5787,7 +5883,7 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
             'recipientEmail': prospect.get('email') if prospect else '',
             'subject': body.get('subject') or '',
             'content': body.get('body') or '',
-            'adminCcEnforced': 'nextbdr@gmail.com',
+            'adminCcEnforced': 'murali@connectem.ai',
             'aiAssisted': bool(body.get('aiAssisted')),
             'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
         }
@@ -5795,7 +5891,7 @@ def _dispatch_go_api_route(handler, method, clean_path, query=None, payload=None
         activities.insert(0, activity)
         update_contact_outreach_record(state, prospect_id, 'email', influencer=partner, details={'subject': body.get('subject'), 'providerId': provider_id})
         write_workbook_state(state)
-        json_response(handler, 200, {'success': True, 'data': activity, 'adminCcEnforced': 'nextbdr@gmail.com', 'providerId': provider_id})
+        json_response(handler, 200, {'success': True, 'data': activity, 'adminCcEnforced': 'murali@connectem.ai', 'providerId': provider_id})
         return True
 
     # POST /api/go/outreach/call/log
@@ -6305,7 +6401,7 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 return
             try:
                 state = read_workbook_state()
-                json_response(self, 200, {'state': state, 'database': 'sqlite3', 'path': DB_PATH})
+                json_response(self, 200, {'state': state, 'database': 'firestore' if firestore_enabled() else 'sqlite3', 'path': DB_PATH})
             except Exception as ex:
                 json_response(self, 500, {'error': f'Database read failed: {ex}'})
             return
@@ -6775,6 +6871,9 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         if norm_path == '/api/google/oauth/start' or clean_path == '/api/google/oauth/start' or self.path == '/api/google/oauth/start' or self.path.startswith('/api/google/oauth/start?'):
             parsed_qs = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             partner_id = (parsed_qs.get('partner_id') or [None])[0]
+            partner_auth = (parsed_qs.get('partner_auth') or [None])[0]
+            if partner_auth not in ('login', 'signup'):
+                partner_auth = None
             req_return_url = (parsed_qs.get('return_url') or [None])[0]
             client_id = google_oauth_setting('googleClientId')
             redirect_uri = google_redirect_uri(self)
@@ -6787,7 +6886,7 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 json_response(self, 503, {'error': 'Configure TOKEN_ENCRYPTION_KEY on the server before connecting Google.'})
                 return
             try:
-                state = create_google_oauth_state(partner_id=partner_id, redirect_uri=redirect_uri, return_url=return_url)
+                state = create_google_oauth_state(partner_id=partner_id, redirect_uri=redirect_uri, return_url=return_url, partner_auth=partner_auth)
             except RuntimeError as ex:
                 json_response(self, 503, {'error': str(ex)})
                 return
@@ -6810,6 +6909,7 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 json_response(self, 400, {'error': 'Invalid or expired Google OAuth state. If your browser window was open for a while, please click Connect Google again to start a fresh authorization.'})
                 return
             partner_owner_id = str(state_data.get('partner_id') or '')
+            partner_auth = str(state_data.get('partner_auth') or '')
             redirect_uri = state_data.get('redirect_uri') or google_redirect_uri(self)
             if not code:
                 json_response(self, 400, {'error': query.get('error', ['Google authorization was cancelled.'])[0]})
@@ -6832,6 +6932,64 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     'email': profile.get('email'), 'name': profile.get('name'),
                 }
                 return_url = state_data.get('return_url')
+                if partner_auth in ('login', 'signup'):
+                    if not return_url:
+                        portal_url = str(os.environ.get('PARTNER_PORTAL_URL') or '').rstrip('/')
+                        if not portal_url:
+                            cb_host, cb_proto = client_host_and_proto(self)
+                            portal_url = f"{cb_proto}://{cb_host}/partner-portal" if cb_host else "https://go.connectem.ai/partner-portal"
+                        return_url = portal_url
+                    sep = '&' if '?' in return_url else '?'
+                    clean_partner_email = str(profile.get('email') or '').strip().lower()
+                    partner_name = str(profile.get('name') or '').strip()
+                    if not clean_partner_email:
+                        self.send_response(302)
+                        self.send_header('Location', f"{return_url}{sep}auth_error=google_missing_email")
+                        self.end_headers()
+                        return
+                    wb_state = read_workbook_state()
+                    contacts = wb_state.setdefault('contacts', [])
+                    partner = next((c for c in contacts if c.get('isInfluencer') and str(c.get('email') or '').strip().lower() == clean_partner_email), None)
+                    is_new = False
+                    if not partner:
+                        new_id = _next_contact_id(contacts)
+                        partner = {
+                            'id': new_id,
+                            'fullName': partner_name or clean_partner_email.split('@')[0],
+                            'email': clean_partner_email,
+                            'company': 'Partner Network',
+                            'jobTitle': 'Strategic Partner',
+                            'isInfluencer': True,
+                            'referrals': [],
+                            'referralCredits': 100,
+                            'pointsBalance': 100,
+                            'trustScore': 90,
+                            'privacyTier': 'ask_partner',
+                            'mustChangePassword': False
+                        }
+                        contacts.append(partner)
+                        is_new = True
+                    token = f"token_partner_{partner.get('id')}_{uuid.uuid4().hex[:16]}"
+                    partner['authToken'] = token
+                    partner['gmailConnected'] = True
+                    partner['gmailEmail'] = clean_partner_email
+                    partner['googleConnected'] = True
+                    partner['googleSessionId'] = session_id
+                    write_workbook_state(wb_state)
+                    owner_id = str(partner.get('id'))
+                    google_sessions[session_id]['partner_owner_id'] = owner_id
+                    try:
+                        persist_partner_google_connection(google_sessions[session_id], owner_id)
+                    except Exception:
+                        pass
+                    email_param = urllib.parse.quote(clean_partner_email)
+                    token_param = urllib.parse.quote(token)
+                    target_url = f"{return_url}{sep}go_token={token_param}&go_email={email_param}&google_connected=1" + ("&is_new=1" if is_new else "")
+                    self.send_response(302)
+                    self.send_header('Set-Cookie', f'gtm_partner_google_session={session_id}; HttpOnly; SameSite=Lax; Path=/')
+                    self.send_header('Location', target_url)
+                    self.end_headers()
+                    return
                 if partner_owner_id:
                     google_sessions[session_id]['partner_owner_id'] = partner_owner_id
                     persist_partner_google_connection(google_sessions[session_id], partner_owner_id)
@@ -6862,16 +7020,22 @@ class ProxyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     self.send_header('Location', target_url)
                     self.end_headers()
                     return
-                persist_google_connection(google_sessions[session_id])
-                self.send_response(302)
-                self.send_header('Set-Cookie', f'gtm_session={session_id}; HttpOnly; SameSite=Lax; Path=/')
                 if not return_url:
                     cb_host, cb_proto = client_host_and_proto(self)
                     return_url = f"{cb_proto}://{cb_host}/" if cb_host else "https://admin.connectem.ai/"
-                admin_token = generate_admin_token(email=str(profile.get('email') or 'nextbdr@gmail.com'), role='admin')
-                email_val = urllib.parse.quote(str(profile.get('email') or 'nextbdr@gmail.com'))
-                name_val = urllib.parse.quote(str(profile.get('name') or 'Admin'))
                 sep = '&' if '?' in return_url else '?'
+                clean_admin_email = str(profile.get('email') or '').strip().lower()
+                email_val = urllib.parse.quote(clean_admin_email)
+                if not is_authorized_admin_email(clean_admin_email):
+                    self.send_response(302)
+                    self.send_header('Location', f"{return_url}{sep}auth_error=unauthorized_google&email={email_val}")
+                    self.end_headers()
+                    return
+                persist_google_connection(google_sessions[session_id])
+                self.send_response(302)
+                self.send_header('Set-Cookie', f'gtm_session={session_id}; HttpOnly; SameSite=Lax; Path=/')
+                admin_token = generate_admin_token(email=clean_admin_email, role='admin')
+                name_val = urllib.parse.quote(str(profile.get('name') or 'Admin'))
                 target_url = f"{return_url}{sep}google=connected&token={admin_token}&email={email_val}&name={name_val}"
                 self.send_header('Location', target_url)
                 self.end_headers()

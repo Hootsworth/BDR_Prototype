@@ -163,7 +163,7 @@ class PortalDeduplicationTests(unittest.TestCase):
             "recipientEmail": "john@targetcorp.com",
             "subject": "Introduction to ConnectEM",
             "content": "Hi John, check this out.",
-            "adminCcEnforced": "nextbdr@gmail.com",
+            "adminCcEnforced": "murali@connectem.ai",
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         })
         server.write_workbook_state(state)

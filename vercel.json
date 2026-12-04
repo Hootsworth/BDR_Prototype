@@ -208,6 +208,22 @@
       "destination": "/partner-portal.html"
     },
     {
+      "source": "/signup",
+      "destination": "/partner-portal.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/partner-portal.html"
+    },
+    {
+      "source": "/partner-portal/signup",
+      "destination": "/partner-portal.html"
+    },
+    {
+      "source": "/partner-portal/login",
+      "destination": "/partner-portal.html"
+    },
+    {
       "source": "/marketplace",
       "destination": "/marketplace.html"
     },

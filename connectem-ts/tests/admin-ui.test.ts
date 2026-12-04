@@ -94,11 +94,11 @@ test('Admin UI: serves single-screen portal with Prospects first, Influencers se
   assert.ok(adminRes.text.includes('badge-prospects-count'));
   assert.ok(adminRes.text.includes('prospects given'));
 
-  // 7. Outreach and Add modals exist with CC to nextbdr@gmail.com
+  // 7. Outreach and Add modals exist with CC to murali@connectem.ai
   assert.ok(adminRes.text.includes('id="modal-add-influencer"'));
   assert.ok(adminRes.text.includes('id="modal-add-prospect"'));
   assert.ok(adminRes.text.includes('id="modal-outreach"'));
-  assert.ok(adminRes.text.includes('nextbdr@gmail.com'));
+  assert.ok(adminRes.text.includes('murali@connectem.ai'));
 
   // 8. Dedicated Outreach Studio screen with left-pane people list and right-pane multichannel options & influencer dossier
   assert.ok(adminRes.text.includes('id="panel-outreach"'));
@@ -136,12 +136,12 @@ test('Admin Auth API: login, session resolution, and logout lifecycle', async ()
   // 1. POST /api/admin/login
   const loginRes = await simulateRequest(server, '/api/admin/login', {
     method: 'POST',
-    body: { email: 'nextbdr@gmail.com', password: 'secure_password' }
+    body: { email: 'murali@connectem.ai', password: 'secure_password' }
   });
   assert.equal(loginRes.status, 200);
   assert.equal(loginRes.data.success, true);
   assert.ok(loginRes.data.data.token.startsWith('admin_token_'));
-  assert.equal(loginRes.data.data.email, 'nextbdr@gmail.com');
+  assert.equal(loginRes.data.data.email, 'murali@connectem.ai');
   const token = loginRes.data.data.token;
 
   // 2. GET /api/admin/session with Bearer token
@@ -252,7 +252,7 @@ test('Admin API: metrics, target account discovery, warm intro launch, and partn
   assert.equal(addInfRes.status, 201);
   assert.equal(addInfRes.data.data.fullName, 'Sarah Jenkins');
 
-  // 9. POST /api/admin/outreach dispatches outreach with mandatory CC to nextbdr@gmail.com
+  // 9. POST /api/admin/outreach dispatches outreach with mandatory CC to murali@connectem.ai
   const outreachRes = await simulateRequest(server, '/api/admin/outreach', {
     method: 'POST',
     body: {
@@ -266,7 +266,7 @@ test('Admin API: metrics, target account discovery, warm intro launch, and partn
   });
   assert.equal(outreachRes.status, 200);
   assert.equal(outreachRes.data.data.recipientEmail, 'sjenkins@meridian.vc');
-  assert.equal(outreachRes.data.data.complianceCc, 'nextbdr@gmail.com');
+  assert.equal(outreachRes.data.data.complianceCc, 'murali@connectem.ai');
 });
 
 test('Old Admin APIs: state persistence, provider keys, and database search', async () => {
@@ -281,7 +281,7 @@ test('Old Admin APIs: state persistence, provider keys, and database search', as
   // 2. GET /api/admin/provider-keys
   const keysRes = await simulateRequest(server, '/api/admin/provider-keys');
   assert.equal(keysRes.status, 200);
-  assert.equal(keysRes.data.adminEmail, 'nextbdr@gmail.com');
+  assert.equal(keysRes.data.adminEmail, 'murali@connectem.ai');
 
   // 3. GET /api/db/search
   const searchDbRes = await simulateRequest(server, '/api/db/search?q=Apex');
@@ -443,7 +443,7 @@ test('Admin UI & API: Influencer credits, filtered outreach by influencer, and S
   const getSettingsRes = await simulateRequest(server, '/api/admin/settings');
   assert.equal(getSettingsRes.status, 200);
   assert.equal(getSettingsRes.data.success, true);
-  assert.equal(getSettingsRes.data.data.adminEmail, 'nextbdr@gmail.com');
+  assert.equal(getSettingsRes.data.data.adminEmail, 'murali@connectem.ai');
   assert.equal(getSettingsRes.data.data.defaultCreditsPerProspect, 50);
   assert.equal(getSettingsRes.data.data.autoApproveIntros, true);
 
@@ -451,7 +451,7 @@ test('Admin UI & API: Influencer credits, filtered outreach by influencer, and S
   const updateSettingsRes = await simulateRequest(server, '/api/admin/settings', {
     method: 'POST',
     body: {
-      adminEmail: 'nextbdr@gmail.com',
+      adminEmail: 'murali@connectem.ai',
       notificationEmail: 'audit@example.com',
       defaultCreditsPerProspect: 100,
       creditsPerMeeting: 300,

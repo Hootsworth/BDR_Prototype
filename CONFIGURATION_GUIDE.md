@@ -94,7 +94,7 @@ If you prefer not to use a service account key file:
 
 ## 3. Google Workspace OAuth (Gmail & Google Calendar)
 
-ConnectEM enables direct outreach via the user's authentic connected Google Workspace email, enforcing compliance CC to `nextbdr@gmail.com`.
+ConnectEM enables direct outreach via the user's authentic connected Google Workspace email, enforcing compliance CC to `murali@connectem.ai`.
 
 ### Setup Tutorial:
 1. Navigate to the **[Google Cloud Console Credentials Page](https://console.cloud.google.com/apis/credentials)**.
@@ -102,8 +102,8 @@ ConnectEM enables direct outreach via the user's authentic connected Google Work
 3. Go to **OAuth Consent Screen**:
    - User Type: **External** (or Internal for Google Workspace domains).
    - App Name: `ConnectEM GTM Console`
-   - User Support Email: `nextbdr@gmail.com`
-   - Developer Contact: `nextbdr@gmail.com`
+   - User Support Email: `murali@connectem.ai`
+   - Developer Contact: `murali@connectem.ai`
    - Click **Save and Continue**.
 4. In the **Scopes** section, add:
    - `https://www.googleapis.com/auth/userinfo.email`

@@ -137,6 +137,30 @@
 
   // Session Management
   async function checkSession() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const authError = urlParams.get('auth_error');
+    if (authError) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+      showAuthView();
+      const errEl = document.getElementById('auth-error');
+      if (errEl) {
+        errEl.hidden = false;
+        errEl.textContent = authError === 'google_missing_email'
+          ? 'Google sign-in did not provide a verified email address. Please try again or use email and password.'
+          : 'Google sign-in failed. Please try again or use email and password.';
+      }
+      return;
+    }
+
+    const goToken = urlParams.get('go_token');
+    const goEmail = urlParams.get('go_email');
+    const isNewGoogleUser = urlParams.get('is_new') === '1';
+    if (goToken) {
+      localStorage.setItem('connectem_go_token', goToken);
+      if (goEmail) localStorage.setItem('connectem_go_email', goEmail);
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
     const savedToken = localStorage.getItem('connectem_go_token');
     if (savedToken) {
       try {
@@ -144,6 +168,10 @@
           headers: { Authorization: `Bearer ${savedToken}` }
         });
         setPartnerSession(partner);
+        if (isNewGoogleUser) {
+          showOnboardingSequence(1);
+          showToast('Google profile connected! Connect your network.');
+        }
         return;
       } catch (e) {
         localStorage.removeItem('connectem_go_token');
@@ -195,7 +223,9 @@
     if (notificationsDropdown) notificationsDropdown.style.display = 'none';
     authSignoutBtn.style.display = 'none';
 
-    const isSignup = window.location.pathname.replace(/\/$/, '') === '/signup';
+    const cleanPath = window.location.pathname.replace(/\/$/, '');
+    const urlMode = new URLSearchParams(window.location.search).get('mode');
+    const isSignup = cleanPath === '/signup' || cleanPath === '/partner-portal/signup' || urlMode === 'signup';
     document.body.classList.toggle('auth-signup-view', isSignup);
     document.body.classList.toggle('auth-login-view', !isSignup);
     const loginView = document.getElementById('login-view');
@@ -983,75 +1013,8 @@
     const authError = document.getElementById('auth-error');
     if (authError) { authError.hidden = true; authError.textContent = ''; }
 
-    // 1. Try Google Identity Services
-    if (window.google?.accounts?.id) {
-      window.google.accounts.id.initialize({
-        client_id: window.GoogleConfig?.clientId || '',
-        callback: async (response) => {
-          if (response.credential) {
-            await sendGooglePartnerAuth({ credential: response.credential }, mode);
-          }
-        }
-      });
-      window.google.accounts.id.prompt((notification) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          promptGooglePartnerEmailFallback(mode);
-        }
-      });
-      return;
-    }
-
-    // 2. Try Firebase Auth popup
-    if (window.firebase?.auth) {
-      try {
-        const provider = new window.firebase.auth.GoogleAuthProvider();
-        const authResult = await window.firebase.auth().signInWithPopup(provider);
-        if (authResult?.user) {
-          await sendGooglePartnerAuth({
-            email: authResult.user.email,
-            name: authResult.user.displayName,
-            idToken: await authResult.user.getIdToken()
-          }, mode);
-          return;
-        }
-      } catch (e) {
-        console.warn('Firebase Google Auth popup:', e);
-      }
-    }
-
-    promptGooglePartnerEmailFallback(mode);
-  }
-
-  async function promptGooglePartnerEmailFallback(mode) {
-    const defaultEmail = mode === 'signup' ? '' : 'bmiller@apexadvisory.com';
-    const email = prompt(`Sign ${mode === 'signup' ? 'up' : 'in'} with Google: Enter your Google Workspace or Gmail address:`, defaultEmail);
-    if (!email) return;
-    let name = '';
-    if (mode === 'signup') {
-      name = prompt('Enter your Full Name:', email.split('@')[0]) || email.split('@')[0];
-    }
-    await sendGooglePartnerAuth({ email, name }, mode);
-  }
-
-  async function sendGooglePartnerAuth(payload, mode) {
-    const authError = document.getElementById('auth-error');
-    try {
-      const res = await api('/api/go/google-login', {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      });
-      const partner = res.partner || res.influencer || res.data?.partner || res;
-      setPartnerSession(partner);
-      if (mode === 'signup') {
-        showOnboardingSequence(1);
-        showToast('Google profile connected! Connect your network.');
-      } else {
-        showToast(`Signed in with Google as ${partner.fullName || partner.email}`);
-      }
-    } catch (e) {
-      if (authError) { authError.hidden = false; authError.textContent = e.message; }
-      showToast(e.message, 'error');
-    }
+    const returnUrl = `${window.location.origin}/partner-portal`;
+    window.location.href = `/api/google/oauth/start?partner_auth=${encodeURIComponent(mode === 'signup' ? 'signup' : 'login')}&return_url=${encodeURIComponent(returnUrl)}`;
   }
 
   document.getElementById('partner-google-login-btn')?.addEventListener('click', () => {
@@ -1059,6 +1022,22 @@
   });
   document.getElementById('partner-google-signup-btn')?.addEventListener('click', () => {
     triggerGooglePartnerAuth('signup');
+  });
+
+  document.getElementById('auth-signup-link')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const target = window.location.pathname.startsWith('/partner-portal') ? '/partner-portal/signup' : '/signup';
+    window.history.pushState({}, '', target);
+    showAuthView();
+  });
+  document.getElementById('auth-login-link')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const target = window.location.pathname.startsWith('/partner-portal') ? '/partner-portal' : '/login';
+    window.history.pushState({}, '', target);
+    showAuthView();
+  });
+  window.addEventListener('popstate', () => {
+    if (!currentPartner) showAuthView();
   });
 
   document.getElementById('quick-demo-login-btn')?.addEventListener('click', (e) => {
@@ -1091,7 +1070,7 @@
       if (authError) { authError.hidden = false; authError.textContent = e.message; }
       showToast(e.message, 'error');
     } finally {
-      if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Sign in to your workspace'; }
+      if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Sign In with Email'; }
     }
   });
 
@@ -1869,7 +1848,7 @@
       });
 
       closeEmailComposer();
-      showToast(`Email sent successfully via Gmail! Compliance copy CC'd to ${res.adminCcEnforced || 'nextbdr@gmail.com'}`);
+      showToast(`Email sent successfully via Gmail! Compliance copy CC'd to ${res.adminCcEnforced || 'murali@connectem.ai'}`);
       await loadOutreachStatus();
     } catch (e) {
       if (e.message && (e.message.includes('connect your Google') || e.message.includes('permission') || e.message.includes('Google account') || e.message.includes('OAuth'))) {
@@ -1885,7 +1864,7 @@
       emailComposerForm.dataset.submitting = 'false';
       if (sendBtn) {
         sendBtn.disabled = false;
-        sendBtn.textContent = 'Send Email (CC nextbdr@gmail.com)';
+        sendBtn.textContent = 'Send Email (CC murali@connectem.ai)';
       }
     }
   });
@@ -2088,7 +2067,7 @@
       items.push({
         id: 'gmail-' + currentPartner.id,
         title: 'Outbound Email Ready',
-        text: `Resend delivery enabled. Compliance CC enforced: nextbdr@gmail.com.`,
+        text: `Resend delivery enabled. Compliance CC enforced: murali@connectem.ai.`,
         time: 'Active',
         type: 'gmail'
       });
@@ -2202,7 +2181,7 @@
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('google_connected') === '1' || urlParams.get('google') === 'connected') {
       const connectedEmail = urlParams.get('email') || '';
-      showToast(`Gmail account connected successfully! Outbound outreach will send directly from ${connectedEmail || 'your email'} (CC: nextbdr@gmail.com).`);
+      showToast(`Gmail account connected successfully! Outbound outreach will send directly from ${connectedEmail || 'your email'} (CC: murali@connectem.ai).`);
       document.getElementById('tab-btn-email')?.click();
       const cleanUrl = window.location.pathname + window.location.hash;
       window.history.replaceState({}, document.title, cleanUrl);

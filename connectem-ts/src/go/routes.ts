@@ -401,7 +401,7 @@ export async function handleGoRoute(
       return true;
     }
 
-    // --- In-App Outreach (Gmail, Admin CC nextbdr@gmail.com, AI drafts, Twilio, LinkedIn) ---
+    // --- In-App Outreach (Gmail, Admin CC murali@connectem.ai, AI drafts, Twilio, LinkedIn) ---
     // POST /api/go/outreach/gmail/connect
     if (pathname === '/api/go/outreach/gmail/connect' && req.method === 'POST') {
       const body = await readBody<{ email?: string }>();
@@ -432,7 +432,7 @@ export async function handleGoRoute(
       return true;
     }
 
-    // POST /api/go/outreach/email (Enforces CC nextbdr@gmail.com)
+    // POST /api/go/outreach/email (Enforces CC murali@connectem.ai)
     if (pathname === '/api/go/outreach/email' && req.method === 'POST') {
       const body = await readBody<{
         prospectId: string;

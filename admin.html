@@ -2482,7 +2482,7 @@
         </form>
 
         <div style="margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--rule-light); display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted);">
-          <span>CC: nextbdr@gmail.com</span>
+          <span>CC: murali@connectem.ai</span>
           <a href="/go" class="masthead-link">Influencer Portal ↗</a>
         </div>
       </div>
@@ -2526,7 +2526,7 @@
           </div>
 
           <div class="masthead-meta">
-            <span class="compliance-text" id="admin-compliance-email">Admin: nextbdr@gmail.com</span>
+            <span class="compliance-text" id="admin-compliance-email">Admin: murali@connectem.ai</span>
             <span class="ledger-divider">/</span>
             <a href="/go" class="masthead-link">Influencer Portal ↗</a>
             <span class="ledger-divider">/</span>
@@ -2553,7 +2553,7 @@
           <span class="ledger-divider">·</span>
           <div class="ledger-stat-item">
             <span class="ledger-stat-label">Always CC:</span>
-            <span class="ledger-stat-val">nextbdr@gmail.com</span>
+            <span class="ledger-stat-val">murali@connectem.ai</span>
           </div>
         </div>
       </header>
@@ -2820,7 +2820,7 @@
                   <textarea id="studio-li-note" class="studio-textarea" rows="5" style="resize: vertical;"></textarea>
                 </div>
                 <div class="channel-compliance-notice">
-                  This note will be logged and saved to nextbdr@gmail.com.
+                  This note will be logged and saved to murali@connectem.ai.
                 </div>
                 <div class="studio-submit-row">
                   <button type="button" class="btn btn-solid" onclick="dispatchStudioOutreach('linkedin')" style="display: inline-flex; align-items: center; gap: 8px;">
@@ -2850,7 +2850,7 @@
                   <textarea id="studio-call-notes" class="studio-textarea" rows="4" placeholder="Write any notes about the call..."></textarea>
                 </div>
                 <div class="channel-compliance-notice">
-                  Call log will be sent to nextbdr@gmail.com.
+                  Call log will be sent to murali@connectem.ai.
                 </div>
                 <div class="studio-submit-row">
                   <button type="button" class="btn btn-solid" onclick="dispatchStudioOutreach('call')" style="display: inline-flex; align-items: center; gap: 8px;">
@@ -3175,7 +3175,7 @@
                   <div style="width: 44px; height: 44px; border-radius: 999px; background: rgba(28, 28, 28, .07); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: var(--ink);">ADM</div>
                   <div>
                     <div style="font-size: 13px; font-weight: 600; color: var(--ink);" id="settings-user-display-name">GTM Administrator</div>
-                    <div style="font-size: 11.5px; color: var(--ink-secondary); font-family: var(--font-mono);">nextbdr@gmail.com</div>
+                    <div style="font-size: 11.5px; color: var(--ink-secondary); font-family: var(--font-mono);">murali@connectem.ai</div>
                   </div>
                 </div>
                 <div class="settings-field-group">
@@ -3203,12 +3203,12 @@
                 </div>
                 <div class="settings-field-group">
                   <label class="settings-label" for="setting-admin-email">Copy outreach emails to *</label>
-                  <input type="email" id="setting-admin-email" class="settings-input" value="nextbdr@gmail.com" required>
+                  <input type="email" id="setting-admin-email" class="settings-input" value="murali@connectem.ai" required>
                   <div class="settings-hint">Strictly CC'd on every prospect outreach email dispatched by influencers or administrators.</div>
                 </div>
                 <div class="settings-field-group">
                   <label class="settings-label" for="setting-notification-email">Send account alerts to</label>
-                  <input type="email" id="setting-notification-email" class="settings-input" value="nextbdr@gmail.com">
+                  <input type="email" id="setting-notification-email" class="settings-input" value="murali@connectem.ai">
                   <div class="settings-hint">Receives real-time alerts when meetings are scheduled by influencers or prospects respond.</div>
                 </div>
               </div>
@@ -3528,7 +3528,7 @@
                 <div id="settings-telemetry-feed" style="max-height: 220px; overflow-y: auto; background: #ffffff; border: 1px solid var(--rule); border-radius: var(--radius-control); padding: 10px 12px; font-family: var(--font-mono); font-size: 11px; display: flex; flex-direction: column; gap: 6px;">
                   <div style="color: #15803d;">[SYSTEM] ConnectEM TypeScript Unified Engine operational on port 8002.</div>
                   <div style="color: var(--ink-muted);">[DATABASE] Indexed 30 influencer graph nodes and 905 executive contacts.</div>
-                  <div style="color: var(--ink-muted);">[COMPLIANCE] Strict CC enforcement active for nextbdr@gmail.com.</div>
+                  <div style="color: var(--ink-muted);">[COMPLIANCE] Strict CC enforcement active for murali@connectem.ai.</div>
                   <div style="color: var(--ink-muted);">[AI ENGINE] Google Gemini 1.5 Pro pipeline ready for warm intro briefs.</div>
                 </div>
               </div>
@@ -3830,7 +3830,7 @@ Best regards,
 ConnectEM Admin Team</textarea>
           </div>
           <div class="flat-compliance-note">
-            CC'd to nextbdr@gmail.com.
+            CC'd to murali@connectem.ai.
           </div>
         </div>
         <div class="flat-modal-footer">
@@ -3975,10 +3975,41 @@ ConnectEM Admin Team</textarea>
     let activePage = 'prospects';
 
     // Authentication
+    async function verifyAdminSession() {
+      const token = localStorage.getItem('connectem_admin_token');
+      if (!token) return;
+      try {
+        const res = await fetch('/api/admin/session', { headers: getAdminHeaders() });
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem('connectem_admin_token');
+          localStorage.removeItem('connectem_admin_email');
+          showLoginView();
+          const errBanner = document.getElementById('login-error-banner');
+          if (errBanner) {
+            errBanner.textContent = 'Your session expired or is no longer authorized. Please sign in again.';
+            errBanner.style.display = 'block';
+          }
+        }
+      } catch (_) {}
+    }
+
     function checkAdminAuth() {
       const urlParams = new URLSearchParams(window.location.search);
+      const authError = urlParams.get('auth_error');
       const urlToken = urlParams.get('token');
       const urlEmail = urlParams.get('email');
+      if (authError) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        showLoginView();
+        const errBanner = document.getElementById('login-error-banner');
+        if (errBanner) {
+          errBanner.textContent = authError === 'unauthorized_google'
+            ? `${urlEmail ? urlEmail + ' is' : 'That Google account is'} not authorized for administrator access.`
+            : 'Google administrator sign-in failed. Please try again or use your email and password.';
+          errBanner.style.display = 'block';
+        }
+        return false;
+      }
       if (urlToken) {
         localStorage.setItem('connectem_admin_token', urlToken);
         if (urlEmail) {
@@ -3989,7 +4020,16 @@ ConnectEM Admin Team</textarea>
         window.history.replaceState({}, document.title, window.location.pathname);
       }
       const token = localStorage.getItem('connectem_admin_token');
-      if (token || window.location.search.includes('test=true')) {
+      const savedEmail = localStorage.getItem('connectem_admin_email');
+      if (savedEmail) {
+        const emailDisplay = document.getElementById('admin-compliance-email');
+        if (emailDisplay) emailDisplay.textContent = `Admin: ${savedEmail}`;
+      }
+      if (token) {
+        showConsoleView();
+        verifyAdminSession();
+        return true;
+      } else if (window.location.search.includes('test=true')) {
         showConsoleView();
         return true;
       } else {
@@ -4150,10 +4190,8 @@ ConnectEM Admin Team</textarea>
         }
       }
 
-      if (errBanner) {
-        errBanner.textContent = 'Google Sign-In is unavailable. Please sign in with your administrator email and password.';
-        errBanner.style.display = 'block';
-      }
+      // 4. Redirect to server-side Google OAuth flow
+      window.location.href = `/api/google/oauth/start?return_url=${encodeURIComponent(window.location.origin + window.location.pathname)}`;
     }
 
     async function sendGoogleAdminAuth(payload) {
@@ -4850,7 +4888,7 @@ ConnectEM Admin Team</textarea>
       // Populate Email form
       document.getElementById('studio-email-to').value = `${person.fullName} <${person.email}>`;
       document.getElementById('studio-email-subject').value = `Introduction from ${person.partnerName || 'a mutual connection'}`;
-      document.getElementById('studio-email-body').value = `Hi ${person.firstName || person.fullName},\n\n${person.partnerName || 'A mutual colleague'} suggested I reach out to you.\n\nWould you have 15 minutes for a quick chat sometime next week?\n\nBest,\nConnectEM\nCC: nextbdr@gmail.com`;
+      document.getElementById('studio-email-body').value = `Hi ${person.firstName || person.fullName},\n\n${person.partnerName || 'A mutual colleague'} suggested I reach out to you.\n\nWould you have 15 minutes for a quick chat sometime next week?\n\nBest,\nConnectEM\nCC: murali@connectem.ai`;
 
       // Populate LinkedIn form
       document.getElementById('studio-li-recipient').value = `${person.fullName} (${person.company})`;
@@ -4947,7 +4985,7 @@ ConnectEM Admin Team</textarea>
             }
             showToast(`LinkedIn outreach recorded for ${selectedOutreachProspect.fullName}. Note copied to clipboard.`);
           } else {
-            showToast(`Outreach sent to ${selectedOutreachProspect.fullName} (CC: nextbdr@gmail.com).`);
+            showToast(`Outreach sent to ${selectedOutreachProspect.fullName} (CC: murali@connectem.ai).`);
           }
         } else {
           alert(result.error || 'Outreach dispatch failed.');
@@ -6133,8 +6171,8 @@ ConnectEM Admin Team</textarea>
 
         // Account
         userRole: document.getElementById('setting-user-role')?.value || 'Admin',
-        adminEmail: document.getElementById('setting-admin-email')?.value.trim() || 'nextbdr@gmail.com',
-        notificationEmail: document.getElementById('setting-notification-email')?.value.trim() || 'nextbdr@gmail.com',
+        adminEmail: document.getElementById('setting-admin-email')?.value.trim() || 'murali@connectem.ai',
+        notificationEmail: document.getElementById('setting-notification-email')?.value.trim() || 'murali@connectem.ai',
 
         // Integrations (only overwrite secret if explicitly entered)
         googleClientId: document.getElementById('setting-google-client-id')?.value.trim() || '',
@@ -6201,7 +6239,7 @@ ConnectEM Admin Team</textarea>
         showToast('Reseeding database with 30x30 dataset...');
         const res = await fetch('/api/db/seed', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getAdminHeaders(),
           body: JSON.stringify({ force: true })
         });
         if (!res.ok) throw new Error('Reseed request failed');
@@ -6236,15 +6274,15 @@ ConnectEM Admin Team</textarea>
 
     async function saveDatabaseStateNow() {
       try {
-        const res = await fetch('/api/db/state', {
+        const res = await fetch('/api/admin/backup/sync', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ state: { contacts: allProspects, partners: allInfluencers } })
+          headers: getAdminHeaders()
         });
-        if (res.ok) showToast('Database state successfully saved to disk.');
-        else showToast('Failed to save database state.');
+        const result = await res.json().catch(() => ({}));
+        if (res.ok && result.success) showToast('Workspace data saved and synchronized.');
+        else showToast(result.error || 'Failed to save workspace data.');
       } catch (err) {
-        showToast('Error saving database state.');
+        showToast('Error saving workspace data.');
       }
     }
 
@@ -6317,7 +6355,7 @@ ConnectEM Admin Team</textarea>
         const res = await fetch('/api/google/verify');
         const data = await res.json();
         if (data && (data.status === 'verified' || data.gmail)) {
-          showToast(`Google Workspace connected as ${data.gmail?.email || 'nextbdr@gmail.com'}. Messages: ${data.gmail?.messagesTotal || 0}`);
+          showToast(`Google Workspace connected as ${data.gmail?.email || 'murali@connectem.ai'}. Messages: ${data.gmail?.messagesTotal || 0}`);
           return;
         }
       } catch (_) {}
@@ -6325,7 +6363,7 @@ ConnectEM Admin Team</textarea>
         const statusRes = await fetch('/api/partner-portal/google/status');
         const statusData = await statusRes.json();
         if (statusData && statusData.connected) {
-          showToast(`Google Workspace connected as ${statusData.email || 'nextbdr@gmail.com'}.`);
+          showToast(`Google Workspace connected as ${statusData.email || 'murali@connectem.ai'}.`);
         } else {
           showToast('Google Workspace not connected. Click "Authorize Google" to grant Gmail permissions.');
         }
@@ -6470,22 +6508,26 @@ ConnectEM Admin Team</textarea>
 
     async function exportDatabaseState() {
       try {
-        showToast('Exporting database snapshot...');
-        const res = await fetch('/api/db/state');
-        if (!res.ok) throw new Error('Database export failed');
-        const data = await res.json();
+        showToast('Preparing backup copy...');
+        const res = await fetch('/api/admin/backup', {
+          headers: getAdminHeaders()
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || `Export failed (HTTP ${res.status})`);
+        }
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `connectem-database-${new Date().toISOString().split('T')[0]}.json`;
+        a.download = `connectem-backup-${new Date().toISOString().split('T')[0]}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        showToast('Database exported successfully.');
+        showToast('Backup downloaded successfully.');
       } catch (err) {
-        showToast('Failed to export database snapshot.');
+        showToast('Backup export failed: ' + (err.message || 'Unknown error'));
       }
     }
 

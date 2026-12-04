@@ -174,11 +174,11 @@ export class AdminService {
 
     // Account & Profile (RBAC)
     adminName: 'GTM Administrator',
-    adminEmail: 'nextbdr@gmail.com',
+    adminEmail: 'murali@connectem.ai',
     userRole: 'Admin',
     authProvider: 'Admin Session Token',
-    complianceEmail: 'nextbdr@gmail.com',
-    notificationEmail: 'nextbdr@gmail.com',
+    complianceEmail: 'murali@connectem.ai',
+    notificationEmail: 'murali@connectem.ai',
 
     // Google Workspace & Mail
     googleClientId: '',
@@ -202,7 +202,7 @@ export class AdminService {
     resendApiKey: '',
     resendConfigured: false,
     lemlistApiKey: '',
-    lemlistEmail: 'nextbdr@gmail.com',
+    lemlistEmail: 'murali@connectem.ai',
     lemlistMcpCommand: 'npx mcp-remote https://app.lemlist.com/mcp',
     lemlistConfigured: false,
 
@@ -458,7 +458,7 @@ export class AdminService {
     const allowed = new Set(
       rawEnv.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
     );
-    allowed.add('nextbdr@gmail.com');
+    allowed.add('murali@connectem.ai');
     allowed.add('adityapdixit6626@gmail.com');
     if (process.env.PARTNER_SCHEDULE_ADMIN_EMAIL) {
       allowed.add(process.env.PARTNER_SCHEDULE_ADMIN_EMAIL.trim().toLowerCase());
@@ -493,7 +493,7 @@ export class AdminService {
       token,
       email: adminEmail,
       role: 'admin',
-      name: adminEmail === 'nextbdr@gmail.com' ? 'NextBDR Compliance Admin' : 'Admin Operator'
+      name: adminEmail === 'murali@connectem.ai' ? 'ConnectEM Compliance Admin' : 'Admin Operator'
     };
   }
 
@@ -514,7 +514,7 @@ export class AdminService {
       token,
       email: adminEmail,
       role: 'admin',
-      name: name || (adminEmail === 'nextbdr@gmail.com' ? 'NextBDR Compliance Admin' : 'Admin Operator'),
+      name: name || (adminEmail === 'murali@connectem.ai' ? 'ConnectEM Compliance Admin' : 'Admin Operator'),
       provider: 'google'
     };
   }
@@ -527,7 +527,7 @@ export class AdminService {
     const cleanToken = token.replace('Bearer ', '').trim();
     if (this.activeTokens.has(cleanToken)) {
       return {
-        email: 'nextbdr@gmail.com',
+        email: 'murali@connectem.ai',
         role: 'admin',
         valid: true
       };
@@ -736,7 +736,7 @@ export class AdminService {
   }
 
   /**
-   * Send outreach to an influencer or prospect, enforcing CC to nextbdr@gmail.com.
+   * Send outreach to an influencer or prospect, enforcing CC to murali@connectem.ai.
    */
   async sendOutreach(params: {
     targetType: 'influencer' | 'prospect';
@@ -767,7 +767,7 @@ export class AdminService {
           body: JSON.stringify({
             from,
             to: [recipient],
-            cc: ['nextbdr@gmail.com'],
+            cc: ['murali@connectem.ai'],
             subject,
             text: message
           })
@@ -783,7 +783,7 @@ export class AdminService {
     if (params.channel === 'linkedin') {
       throw new Error('LinkedIn messaging is not integrated. This action did not send a LinkedIn message.');
     }
-    const complianceCc = 'nextbdr@gmail.com';
+    const complianceCc = 'murali@connectem.ai';
     if (params.targetType === 'prospect') {
       const p = this.store.getProspect(params.targetId);
       if (p) {
@@ -1078,7 +1078,7 @@ export class AdminService {
         email: p.email,
         partnerName: p.partnerName,
         subject: `Quick introduction from ${p.partnerName || 'a mutual connection'}`,
-        draftMessage: `Hi ${p.firstName || p.fullName},\n\n${p.partnerName || 'Our mutual connection'} suggested I reach out regarding your leadership at ${p.company}.\n\nWould you have 15 minutes for a quick chat next week?\n\nBest,\nConnectEM Admin\nCC: nextbdr@gmail.com`
+        draftMessage: `Hi ${p.firstName || p.fullName},\n\n${p.partnerName || 'Our mutual connection'} suggested I reach out regarding your leadership at ${p.company}.\n\nWould you have 15 minutes for a quick chat next week?\n\nBest,\nConnectEM Admin\nCC: murali@connectem.ai`
       }));
       return {
         action: actionKey,
@@ -1108,7 +1108,7 @@ export class AdminService {
         company: inf.company,
         email: inf.email,
         subject: `Checking in / ConnectEM introductions alignment`,
-        message: `Hi ${inf.fullName.split(' ')[0]},\n\nHope you are having a productive week! Following up to see if any peers in your network at enterprise accounts would benefit from warm briefings.\n\nBest,\nConnectEM Admin\nCC: nextbdr@gmail.com`
+        message: `Hi ${inf.fullName.split(' ')[0]},\n\nHope you are having a productive week! Following up to see if any peers in your network at enterprise accounts would benefit from warm briefings.\n\nBest,\nConnectEM Admin\nCC: murali@connectem.ai`
       }));
       return {
         action: actionKey,

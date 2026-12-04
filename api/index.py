@@ -64,3 +64,45 @@ class handler(ProxyHTTPRequestHandler):
             json_response(self, 500, {'success': False, 'error': f'Backend error: {exc}'})
         finally:
             set_vercel_oidc_token("")
+
+    def do_PUT(self):
+        if not self._is_trusted_bridge_request():
+            self.send_error(404)
+            return
+        set_vercel_oidc_token(self.headers.get("x-connectem-oidc-token"))
+        try:
+            self._restore_route()
+            return ProxyHTTPRequestHandler.do_PUT(self)
+        except Exception as exc:
+            from server import json_response
+            json_response(self, 500, {'success': False, 'error': f'Backend error: {exc}'})
+        finally:
+            set_vercel_oidc_token("")
+
+    def do_DELETE(self):
+        if not self._is_trusted_bridge_request():
+            self.send_error(404)
+            return
+        set_vercel_oidc_token(self.headers.get("x-connectem-oidc-token"))
+        try:
+            self._restore_route()
+            return ProxyHTTPRequestHandler.do_DELETE(self)
+        except Exception as exc:
+            from server import json_response
+            json_response(self, 500, {'success': False, 'error': f'Backend error: {exc}'})
+        finally:
+            set_vercel_oidc_token("")
+
+    def do_OPTIONS(self):
+        if not self._is_trusted_bridge_request():
+            self.send_error(404)
+            return
+        set_vercel_oidc_token(self.headers.get("x-connectem-oidc-token"))
+        try:
+            self._restore_route()
+            return ProxyHTTPRequestHandler.do_OPTIONS(self)
+        except Exception as exc:
+            from server import json_response
+            json_response(self, 500, {'success': False, 'error': f'Backend error: {exc}'})
+        finally:
+            set_vercel_oidc_token("")

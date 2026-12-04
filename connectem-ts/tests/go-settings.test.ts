@@ -185,7 +185,7 @@ test('Go Settings: Profile, Booking URL, and Notification Preferences updates', 
   const overview = service.getSettingsOverview(partner.id);
   assert.strictEqual(overview.partner.fullName, 'William Vance Jr.');
   assert.strictEqual(overview.aiUsage.limitDaily, 30);
-  assert.strictEqual(overview.integrations.gmail.adminCcEnforced, 'nextbdr@gmail.com');
+  assert.strictEqual(overview.integrations.gmail.adminCcEnforced, 'murali@connectem.ai');
   assert.ok(overview.integrations.ai.backendKeyConfigured);
 });
 
@@ -210,7 +210,7 @@ test('Go Settings HTTP API: full settings endpoints lifecycle via HTTP', async (
   assert.strictEqual(settingsRes.status, 200);
   assert.ok(settingsRes.data.data.partner);
   assert.ok(settingsRes.data.data.aiUsage);
-  assert.strictEqual(settingsRes.data.data.integrations.gmail.adminCcEnforced, 'nextbdr@gmail.com');
+  assert.strictEqual(settingsRes.data.data.integrations.gmail.adminCcEnforced, 'murali@connectem.ai');
 
   // 2. POST /api/go/settings/profile
   const profileRes = await simulateRequest(server, '/api/go/settings/profile', {

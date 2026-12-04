@@ -73,7 +73,7 @@ export interface OutreachActivity {
   recipientLinkedin?: string;
   subject?: string;
   content?: string;
-  adminCcEnforced?: string; // 'nextbdr@gmail.com'
+  adminCcEnforced?: string; // 'murali@connectem.ai'
   aiAssisted?: boolean;
   callOutcome?: string;
   twilioUsed?: boolean;

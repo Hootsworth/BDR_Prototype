@@ -44,7 +44,7 @@ test('Live Partner Authentication & Session: authenticates real partner and acce
   assert.ok(prospects[0].email, 'Prospects must have real email');
 });
 
-test('Live Outreach & Admin CC: enforces nextbdr@gmail.com and verifies live credentials', () => {
+test('Live Outreach & Admin CC: enforces murali@connectem.ai and verifies live credentials', () => {
   const store = new ConnectemStore({ loadRealDatabase: true });
   const service = new GoPartnerService(store);
 
@@ -62,7 +62,7 @@ test('Live Outreach & Admin CC: enforces nextbdr@gmail.com and verifies live cre
     body: 'Hi, reaching out regarding NCUA compliant AI workflows.'
   });
 
-  assert.strictEqual(activity.adminCcEnforced, 'nextbdr@gmail.com', 'Admin compliance CC must strictly be nextbdr@gmail.com');
+  assert.strictEqual(activity.adminCcEnforced, 'murali@connectem.ai', 'Admin compliance CC must strictly be murali@connectem.ai');
   assert.strictEqual(activity.channel, 'email');
   assert.strictEqual(activity.recipientEmail, prospect.email);
 
